@@ -1,12 +1,26 @@
-# Agentic Publishing Lab — Step 6B
+# Agentic Publishing Lab
 
-A minimal Node.js and TypeScript program that shows function calling with the Responses API. It uses the official OpenAI SDK. Set `OPENAI_BASE_URL` to point that same client at OpenRouter.
+A TypeScript and Node.js experiment in traditional function calling using the Responses API and the official OpenAI SDK. It supports the official API and compatible providers such as OpenRouter.
 
-The tools are `findArticle`, `createDraft`, and `updateDraft`. Each run gets its own in-memory catalog, seeded with the published article `beta-driven-development`. Articles now include a body. The model chooses which tools to call and in which order. The backend validates arguments and applies the catalog rules. There is no publish tool. The program does not connect to a blog, Cloudinary, or any other service, and the tests never call the API.
+The central question is which decisions should be delegated to a model and which must remain deterministic application logic.
+
+## What it demonstrates
+
+- Model-selected tools: `findArticle`, `createDraft`, `updateDraft` and `validateArticle`.
+- Separate modes for existing Markdown and model-generated articles.
+- Strict argument and article validation, duplicate-slug protection, bounded execution and usage reporting.
+- Mock execution with an isolated in-memory catalogue, or live draft persistence through a separate GraphQL blog API.
+- Optional cover and inline images with validated references and backend-controlled Cloudinary uploads.
+- A reusable server-side engine, imported by the [portfolio frontend](https://github.com/artitudinale1/alex-garulli-portfolio).
+- Human publication remains outside the agent's capabilities.
+
+[Blog API](https://github.com/artitudinale1/alex-blog-api) · [Public portfolio](https://www.alexgarulli.org.uk/)
+
+The default target is mock. Tests do not call external AI services. Live experiments are documented below as observations, not controlled reliability benchmarks.
 
 Running `npm start` is manual. Each run sends your prompt to the configured provider and can incur a small charge. It makes at most five Responses API calls. There is no fallback model.
 
-## Project structure
+## Original CLI layout (historical)
 
 ```
 agentic-publishing-lab/
@@ -30,6 +44,10 @@ agentic-publishing-lab/
     ├── findArticle.test.ts  # existing article, missing article, invalid arguments
     └── experiment.test.ts   # call id, five-call limit, incomplete responses, OpenRouter fixtures
 ```
+
+## Reusable engine
+
+The package exports `runPublishingAgent` from `src/engine.ts` after `npm run build`. A Node.js server can supply structured editorial requests, image bytes, configuration and an event callback. Results include tool events, model usage, duration, validation and persistence status. The CLI remains available for standalone experiments.
 
 ## Setup
 
@@ -80,7 +98,7 @@ npm start -- "Do you have an article called shipping-notes?"
 The program will:
 
 1. Read the prompt from the terminal.
-2. Send it with the `findArticle`, `createDraft`, and `updateDraft` tool definitions. Tool choice stays on `auto`.
+2. Send it with the catalogue tool definitions, including `validateArticle` for editorial workflows. Tool choice stays on `auto`.
 3. Print the function call the model returned.
 4. Check the arguments locally.
 5. Run that tool only when the arguments are valid and the catalog rule allows it. Creating a duplicate slug is rejected. Updating a missing or published article is rejected.
@@ -340,6 +358,6 @@ npm run typecheck
 
 `npm test` does not read `.env` and does not construct an OpenAI client. It checks the mock catalog, argument validation, provider settings, and the call loop against a fake client.
 
-## Stop
+## Scope and limitations
 
-This repository stops at Step 6B. Mock runs keep drafts in memory and do not upload images. Live runs can store a validated draft, with an optional cover URL and optional inline image URLs. The agent cannot publish.
+This repository implements traditional function calling, not a Code Mode comparison. Mock runs keep drafts in memory and do not upload images. Live runs can store a validated draft, with an optional cover URL and optional inline image URLs. The agent cannot publish.
